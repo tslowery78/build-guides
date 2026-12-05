@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#eef1f5">
+  <title>Slinky Santa Hat · v7.1 CAD</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #eef1f5;
+      color: #18202c;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 16px 16px 24px;
+    }
+    header {
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: clamp(24px, 6vw, 34px);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      font-weight: 760;
+    }
+    .sub {
+      margin: 0;
+      font-size: 15px;
+      color: #4f5c6e;
+    }
+    .bar {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    button {
+      flex: 1;
+      font: inherit;
+      font-size: 16px;
+      font-weight: 640;
+      min-height: 46px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid #cbd4e1;
+      background: #ffffff;
+      color: #1e293b;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:hover { background: #f8fafc; }
+    button:focus-visible {
+      outline: 3px solid #b91c1c;
+      outline-offset: 2px;
+    }
+    button[aria-pressed="true"] {
+      background: #b91c1c;
+      border-color: #b91c1c;
+      color: #ffffff;
+    }
+    .tools button[aria-pressed="true"] {
+      background: #1e293b;
+      border-color: #1e293b;
+      color: #ffffff;
+    }
+    #stage {
+      position: relative;
+      height: min(58dvh, 560px);
+      min-height: 310px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 38%, #e4eaf2 0%, #ccd5e2 100%);
+      border: 1px solid #c9d3e0;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    #status {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(220, 227, 236, 0.88);
+      font-size: 17px;
+      font-weight: 600;
+      color: #243041;
+      text-align: center;
+      padding: 20px;
+      z-index: 2;
+    }
+    #status[hidden] { display: none; }
+    #hint {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 10px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 550;
+      color: #465366;
+      pointer-events: none;
+    }
+    #caption {
+      margin: 10px 2px 12px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #334155;
+      min-height: 42px;
+    }
+    details {
+      border-top: 1px solid #d2dbe6;
+      padding-top: 8px;
+      font-size: 14px;
+      color: #3f4d60;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 650;
+      padding: 6px 0;
+      color: #1e293b;
+    }
+    details ul {
+      margin: 8px 0 4px;
+      padding-left: 20px;
+      line-height: 1.5;
+    }
+    details li { margin-bottom: 4px; }
+    @media (max-width: 480px) {
+      main { padding: 12px 12px 20px; }
+      #stage { height: 52dvh; min-height: 300px; }
+      button { font-size: 15px; padding: 9px 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Slinky Santa Hat</h1>
+      <p class="sub">v7.1 · 68 mm brim · 75.4 mm tall · 18-turn spring</p>
+    </header>
+
+    <nav class="bar" aria-label="View mode">
+      <button data-mode="resting" aria-pressed="true">Resting</button>
+      <button data-mode="flexed" aria-pressed="false">Flexed</button>
+      <button data-mode="cutaway" aria-pressed="false">Cutaway</button>
+    </nav>
+
+    <div id="stage" role="img" aria-label="Interactive 3D CAD viewer of the v7.1 Slinky Santa Hat">
+      <canvas id="canvas"></canvas>
+      <div id="status" role="status">Loading v7.1 CAD…</div>
+      <div id="hint">Drag to spin · Pinch to zoom</div>
+    </div>
+
+    <div class="bar tools" aria-label="Model tools">
+      <button id="spin" aria-pressed="false">Spin</button>
+      <button id="coil-only" aria-pressed="false">Coil only</button>
+      <button id="reset">Reset</button>
+    </div>
+
+    <p id="caption"></p>
+
+    <details>
+      <summary>More · v7.1 specs</summary>
+      <ul>
+        <li><strong>Overall size:</strong> 68.0 mm brim diameter, 75.4 mm tall (resting).</li>
+        <li><strong>Helical coil:</strong> 18 turns, 3.36 mm wide × 2.24 mm thick ribbon, 0.40 mm vertical air gap (2.64 mm pitch).</li>
+        <li><strong>Anchors:</strong> Red coil dovetail-locked into the white brim and white pom (0.00 mm overlap residual).</li>
+        <li><strong>Desk stability:</strong> Weighted white brim (~42 g) resists tipping past 45° flex.</li>
+        <li><strong>X2D slice:</strong> 471 layers at 0.16 mm, 4 walls, 65% infill, ~5 h 30 min, ~76 g total with prime tower.</li>
+      </ul>
+    </details>
+  </main>
+
+  <script type="module" src="./viewer.js"></script>
+</body>
+</html>
