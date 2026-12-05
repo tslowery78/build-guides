@@ -6,29 +6,29 @@ const MODES = {
   resting: {
     red: './models/resting_red.stl.gz',
     white: './models/resting_white.stl.gz',
-    target: [0, 36, 0],
+    target: [0, 50, 0],
     dir: [0.42, 0.36, 0.83],
-    radius: 52,
+    radius: 74,
     desk: true,
-    caption: 'Upright desk pose: 18 red spring coils with 0.40 mm air gaps locked into the white brim and pom.'
+    caption: 'Resting: 16 red spring coils with 0.48 mm air gaps, locked into the white brim and pom.'
   },
   flexed: {
     red: './models/flexed_red.stl.gz',
     white: './models/flexed_white.stl.gz',
-    target: [3, 39, 0],
+    target: [4, 53, 0],
     dir: [0.22, 0.28, 0.93],
-    radius: 56,
+    radius: 78,
     desk: true,
-    caption: 'Tilted spring preview: coils open smoothly while the weighted white brim stays planted.'
+    caption: 'Tilted preview: coils open on one side while the heavy white brim stays planted.'
   },
   cutaway: {
     red: './models/cutaway_red.stl.gz',
     white: './models/cutaway_white.stl.gz',
-    target: [0, 37.5, 0],
+    target: [0, 52, 0],
     dir: [0.0, 0.08, 1.0],
-    radius: 51,
+    radius: 72,
     desk: false,
-    caption: 'Solid cross-section: red dovetail anchors locked inside the white brim and pom, with clean 0.40 mm coil gaps.'
+    caption: 'Cut in half: each coil is 5.04 mm wide x 3.52 mm tall, with open 0.48 mm gaps.'
   }
 };
 
@@ -184,7 +184,7 @@ async function selectMode(modeKey) {
     btn.setAttribute('aria-pressed', String(btn.dataset.mode === modeKey));
   });
   captionEl.textContent = cfg.caption;
-  statusEl.textContent = 'Loading v7.1 CAD…';
+  statusEl.textContent = 'Loading v9 CAD…';
   statusEl.hidden = false;
 
   try {
