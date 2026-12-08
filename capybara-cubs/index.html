@@ -5,6 +5,8 @@
   html,body{margin:0;height:100%;font-family:-apple-system,Helvetica,Arial,sans-serif;background:#eef1f5;color:#111}
   body{display:flex;flex-direction:column;overflow:hidden}
   header{padding:10px 16px 2px}
+  .toprow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  #cadlink{font-size:14px;font-weight:700;color:#2e5fa8;text-decoration:none;padding:6px 0 6px 8px;white-space:nowrap}
   #count{font-size:14px;color:#5a6270;font-weight:600;letter-spacing:.3px}
   #title{font-size:23px;font-weight:800;margin:1px 0 0;line-height:1.15}
   #view{position:relative;flex:1;min-height:250px}
@@ -30,7 +32,7 @@
   .shot #hint{display:none !important}
 </style></head>
 <body>
-<header><div id="count"></div><div id="title"></div></header>
+<header><div class="toprow"><div id="count"></div><a id="cadlink" href="cad/index.html">Free-spin CAD viewer &rsaquo;</a></div><div id="title"></div></header>
 <div id="view"><div id="labels"><svg id="lead" width="100%" height="100%" style="position:absolute;inset:0"></svg></div><div id="hint">Drag to spin · pinch to zoom</div></div>
 <div id="explode"><span>Together</span><input id="exp" type="range" min="0" max="100" value="100" aria-label="Explode"><span>Apart</span></div>
 <div id="descwrap"><ul id="desc"></ul></div>
@@ -53446,7 +53448,7 @@ function orbit(dx, dy, scale = 1) {
   camera.position.copy(target).add(new T.Vector3().setFromSpherical(sph)); camera.lookAt(target);
 }
 const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+cv.addEventListener("pointerdown", e => { try { cv.setPointerCapture(e.pointerId); } catch (_) { /* pointer already gone */ } pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pts.size === 2) pinch = gap(); setSpin(false); });
 const up = e => { pts.delete(e.pointerId); pinch = 0; };
 cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
@@ -53457,6 +53459,7 @@ cv.addEventListener("pointermove", e => {
   if (pts.size === 2 && pinch) { const g = gap(); orbit(0, 0, pinch / g); pinch = g; }
 });
 cv.addEventListener("wheel", e => { e.preventDefault(); orbit(0, 0, e.deltaY > 0 ? 1.1 : 0.9); }, { passive: false });
+window.__guide = { camera: () => ({ pos: camera.position.toArray(), target: target.toArray(), dist: camera.position.distanceTo(target) }) };   // read-only, for tests
 const spinBtn = document.getElementById("spin");
 function setSpin(v) { spin = v; spinBtn.textContent = spin ? "⏸ Stop" : "⟳ Spin"; }
 spinBtn.onclick = () => setSpin(!spin);
