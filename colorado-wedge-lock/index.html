@@ -53199,6 +53199,15 @@ const LABELS = [
   [["Phone", A.phone], ["Camera", A.cam]],
   [["Dash base", A.base], ["Knob", A.knob], ["Cup", A.cup], ["Wedge", A.wedge]],
 ];
+// wedge centre in its own frame (STL bounds x -32..14, y 53..59, z -27.2..-23.8)
+const WEDGE_C = new Vector3(-9, 56, -25.5);
+function glyph(dx, dy) { return Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? "◀" : "▶") : (dy < 0 ? "▲" : "▼"); }
+// screen direction of the wedge centre when it slides 4 mm up the 1:8 channel
+function pushArrow(w, h) {
+  const o = wedgeG.localToWorld(WEDGE_C.clone()).project(camera);
+  const e = wedgeG.localToWorld(WEDGE_C.clone().add(new Vector3(4, 4 * SLOPE, 0))).project(camera);
+  return glyph((e.x - o.x) * w, (o.y - e.y) * h);   // screen px, y down
+}
 const labelBox = document.getElementById("labels");
 function placeLabels(w, h) {
   labelBox.innerHTML = "";
@@ -53209,12 +53218,7 @@ function placeLabels(w, h) {
     // 5: hide labels whose feature is off screen instead of pinning them to the edge
     if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) continue;
     let txt = txt0;
-    if (from) {
-      const o = wedgeG.localToWorld(new Vector3(0, 0, 0)).project(camera);
-      const e = wedgeG.localToWorld(new Vector3(10, 10 * SLOPE, 0)).project(camera);
-      const dx = (e.x - o.x) * w, dy = (o.y - e.y) * h;   // screen px, y down
-      txt += Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? " ◀" : " ▶") : (dy < 0 ? " ▲" : " ▼");
-    }
+    if (from) txt += " " + pushArrow(w, h);
     const el = document.createElement("div"); el.className = "lbl"; el.textContent = txt;
     const x = Math.min(w - 70, Math.max(70, (v.x + 1) / 2 * w));
     const y = Math.min(h * 0.62, Math.max(110, (1 - v.y) / 2 * h));
@@ -53237,7 +53241,7 @@ function placeCam() {
   const r = radius * userR;
   camera.position.set(tgt.x + r * Math.sin(theta) * Math.cos(phi), tgt.y + r * Math.sin(phi),
     tgt.z - r * Math.cos(theta) * Math.cos(phi));
-  camera.lookAt(tgt);
+  camera.lookAt(tgt); camera.updateMatrixWorld();   // project() uses matrixWorldInverse; keep it current
 }
 let spin = false;
 const spinBtn = document.getElementById("spin");
@@ -53303,13 +53307,26 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 resize(); apply(); requestAnimationFrame(loop);
-window.__dbg = () => ({ wedgeX: wedgeG.position.x, labels: [...labelBox.children].map(e => e.textContent) }); window.__orbit = (dt, zoom) => { theta += dt; if (zoom) userR = zoom; }; window.__travel = () => {   // test hook: move the wedge 4 mm in, see where its centre goes on screen
-  const x0 = wedgeG.position.x, c = new Vector3(4, 58, -25.5);
-  const a = wedgeG.localToWorld(c.clone()).project(camera); wedgeAt(x0 + 4);
-  wedgeG.updateMatrixWorld(); const b = wedgeG.localToWorld(c.clone()).project(camera); wedgeAt(x0); wedgeG.updateMatrixWorld();
-  const dx = (b.x - a.x) * innerWidth, dy = (a.y - b.y) * innerHeight;
-  return Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? "◀" : "▶") : (dy < 0 ? "▲" : "▼"); };
-window.__gl = HAS_GL; window.__arrowAt = (th, ph) => { theta = th; phi = ph; placeCam(); placeLabels(innerWidth, innerHeight); return [...labelBox.children].map(e => e.textContent).find(t => t.startsWith("Push")); }; window.__ready = true;
+window.__dbg = () => ({ wedgeX: wedgeG.position.x, labels: [...labelBox.children].map(e => e.textContent) });
+window.__orbit = (dt, zoom) => { theta += dt; if (zoom) userR = zoom; };
+window.__travel = () => {   // test hook: really move the wedge 4 mm in, see where its centre goes on screen
+  const x0 = wedgeG.position.x; wedgeG.updateMatrixWorld();
+  const a = wedgeG.localToWorld(WEDGE_C.clone()).project(camera); wedgeAt(x0 + 4);
+  wedgeG.updateMatrixWorld(); const b = wedgeG.localToWorld(WEDGE_C.clone()).project(camera); wedgeAt(x0); wedgeG.updateMatrixWorld();
+  return glyph((b.x - a.x) * innerWidth, (a.y - b.y) * innerHeight); };
+// test hook: set a view, return the arrow the app would draw (even if the label is off screen) and the label shown
+window.__arrowAt = (th, ph) => { theta = th; phi = ph; placeCam(); placeLabels(innerWidth, innerHeight);
+  return { arrow: pushArrow(innerWidth, innerHeight), label: [...labelBox.children].map(e => e.textContent).find(t => t.startsWith("Push")) || null }; };
+// test hook: did a real frame reach the canvas? (needs preserveDrawingBuffer, i.e. ?shot)
+window.__drawn = () => {
+  if (!HAS_GL) return { lost: true, lit: 0 };
+  const gl = renderer.getContext(); if (gl.isContextLost()) return { lost: true, lit: 0 };
+  const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(W * H * 4);
+  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  let lit = 0; for (let i = 0; i < px.length; i += 4) if (Math.abs(px[i] - 16) + Math.abs(px[i + 1] - 20) + Math.abs(px[i + 2] - 26) > 30) lit++;
+  return { lost: false, lit: lit / (W * H) };
+};
+window.__gl = HAS_GL; window.__ready = true;
 
 }
 
