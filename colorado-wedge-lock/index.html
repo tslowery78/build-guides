@@ -53083,7 +53083,7 @@ if ( typeof window !== 'undefined' ) {
 // The driver sits at -Z looking toward +Z.
 const CY = 86.8, Z_PIV = 11.0;
 const SLOPE = 1 / 8;            // wedge travels along the 1:8 channel floor
-const WEDGE_OUT = -40, WEDGE_LOCK = 4;   // mm along x from the exported (first-touch) pose
+const WEDGE_OUT = -40, WEDGE_LOCK = 0;   // exported locked pose (0 mm3 overlap with cup and puck in CAD); clamp is force, not visible travel
 
 const STEPS = [
   { title: "Your truck mount", cam: [-0.55, 0.25, 1.0], tgt: [0, 62, 0],
@@ -53092,7 +53092,7 @@ const STEPS = [
       "Only the <b>amber cup</b> is new",
       "The <b>blue wedge</b> locks the puck in" ] },
   { title: "1. Drop the puck in", cam: [-0.25, 0.15, 0.62], tgt: [0, 80, -10],
-    show: { puckAnim: true }, bullets: [
+    show: { puckAnim: true, wedgeOut: true }, bullets: [
       "Cable goes out the left or right notch",
       "Puck sits <b>0.3 mm</b> proud, same as now",
       "Nothing covers the magnet face" ] },
@@ -53124,7 +53124,15 @@ const SHOT = params.has("shot");
 
 // ---------- renderer / scene ----------
 const canvas = document.getElementById("view");
-const renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: SHOT });
+let renderer;
+try { renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: SHOT }); }
+catch (e) {
+  const n = document.createElement("div");
+  n.style.cssText = "position:fixed;top:40%;left:16px;right:16px;text-align:center;font-size:17px;opacity:.8";
+  n.textContent = "3D view needs WebGL, which this browser has turned off. The steps below still work.";
+  document.body.appendChild(n);
+  renderer = { setPixelRatio() {}, setSize() {}, render() {} };
+}
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new Scene();
 scene.background = new Color(0x10141a);
@@ -53185,7 +53193,7 @@ const A = {
 const LABELS = [
   [["Dash base", A.base], ["New cup", A.cup], ["Wedge", A.wedge]],
   [["MagSafe puck", A.puck], ["New cup", A.cup]],
-  [["Wedge", A.tail], ["Push this way ◀", A.push]],
+  [["Wedge", A.tail], ["Push this way", A.push, A.wedge]],
   [["Tail hole", A.tail], ["Paperclip slot", A.slot]],
   [["Phone", A.phone], ["Camera", A.cam]],
   [["Dash base", A.base], ["Knob", A.knob], ["Cup", A.cup], ["Wedge", A.wedge]],
@@ -53194,9 +53202,12 @@ const labelBox = document.getElementById("labels");
 function placeLabels(w, h) {
   labelBox.innerHTML = "";
   const v = new Vector3();
-  for (const [txt, a] of LABELS[step] || []) {
+  for (const [txt0, a, from] of LABELS[step] || []) {
     a.getWorldPosition(v); v.project(camera);
-    if (v.z > 1) continue;
+    // 5: hide labels whose feature is off screen instead of pinning them to the edge
+    if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) continue;
+    let txt = txt0;
+    if (from) { const f = new Vector3(); from.getWorldPosition(f); f.project(camera); txt += v.x < f.x ? " ◀" : " ▶"; }
     const el = document.createElement("div"); el.className = "lbl"; el.textContent = txt;
     const x = Math.min(w - 70, Math.max(70, (v.x + 1) / 2 * w));
     const y = Math.min(h * 0.62, Math.max(110, (1 - v.y) / 2 * h));
@@ -53252,7 +53263,7 @@ function apply() {
   document.getElementById("next").disabled = step === STEPS.length - 1;
   phone.visible = !!o.phone;
   cup.material.transparent = !!o.seeThru; cup.material.opacity = o.seeThru ? 0.4 : 1; cup.material.depthWrite = !o.seeThru; cup.material.needsUpdate = true;
-  swivel.rotation.y = 0; puck.position.set(0, 0, 0); wedgeAt(WEDGE_LOCK);
+  swivel.rotation.y = 0; puck.position.set(0, 0, 0); wedgeAt(o.wedgeOut ? WEDGE_OUT : WEDGE_LOCK);
   base.position.set(0, 0, 0); knob.position.set(0, 0, 0); mover.position.set(0, 0, -Z_PIV);
   if (o.explode) { base.position.set(0, 0, 70); knob.position.set(0, 0, 35); mover.position.set(0, 0, -Z_PIV - 35); wedgeAt(-30); wedgeG.position.y -= 25; }
   t0 = performance.now(); resetCam(); setSpin(false);
@@ -53285,7 +53296,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 resize(); apply(); requestAnimationFrame(loop);
-window.__dbg = () => ({ cam: camera.position.toArray().map(Math.round), radius, userR, w: innerWidth, h: innerHeight, aspect: camera.aspect }); window.__ready = true;
+window.__dbg = () => ({ wedgeX: wedgeG.position.x, labels: [...labelBox.children].map(e => e.textContent) }); window.__orbit = (dt, zoom) => { theta += dt; if (zoom) userR = zoom; }; window.__ready = true;
 
 }
 
