@@ -53496,7 +53496,8 @@ function setCamForStep(idx, instant = false) {
 }
 
 function loadStep(idx, instant = false) {
-  stepIdx = Math.max(0, Math.min(STEPS.length - 1, idx));
+  const safeIdx = Number.isFinite(idx) ? idx : 0;
+  stepIdx = Math.max(0, Math.min(STEPS.length - 1, safeIdx));
   const s = STEPS[stepIdx];
   document.getElementById("count").textContent = `Step ${stepIdx + 1} of ${STEPS.length}`;
   document.getElementById("title").textContent = s.title;
@@ -53598,7 +53599,8 @@ function updateLabels() {
   }
 }
 
-const initStep = Math.max(1, parseInt(new URLSearchParams(location.search).get("step") || "1", 10)) - 1;
+const parsedStep = parseInt(new URLSearchParams(location.search).get("step") || "1", 10);
+const initStep = Number.isFinite(parsedStep) ? Math.max(1, Math.min(STEPS.length, parsedStep)) - 1 : 0;
 loadStep(initStep, true);
 
 function tick() {
